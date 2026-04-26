@@ -79,7 +79,7 @@ export default function SystemMatrix({ systemState, cycle }: Props) {
                           variant={isCycleEdgeRequested ? 'destructive' : 'secondary'}
                            className={cn(
                             "flex items-center gap-1 w-20 justify-center",
-                            !isCycleEdgeRequested && "bg-primary/20 text-primary-foreground border-primary/30"
+                            !isCycleEdgeRequested && "bg-primary/20 text-primary border-primary/30"
                           )}
                         >
                           <ArrowRight className="h-3 w-3" />

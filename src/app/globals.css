@@ -14,13 +14,13 @@ body {
     --card-foreground: 0 0% 98%;
     --popover: 220 15% 5%;
     --popover-foreground: 0 0% 98%;
-    --primary: 210 100% 55%; /* A more vibrant blue */
+    --primary: 210 100% 65%; /* A more vibrant blue */
     --primary-foreground: 210 100% 15%;
     --secondary: 220 10% 15%;
     --secondary-foreground: 0 0% 98%;
     --muted: 220 10% 15%;
     --muted-foreground: 0 0% 63.9%;
-    --accent: 170 100% 45%; /* Vibrant cyan/green */
+    --accent: 170 100% 55%; /* Vibrant cyan/green */
     --accent-foreground: 170 100% 15%;
     --destructive: 0 70% 50%;
     --destructive-foreground: 0 0% 98%;
@@ -42,13 +42,13 @@ body {
     --card-foreground: 0 0% 98%;
     --popover: 220 15% 5%;
     --popover-foreground: 0 0% 98%;
-    --primary: 210 100% 55%;
+    --primary: 210 100% 65%;
     --primary-foreground: 210 100% 15%;
     --secondary: 220 10% 15%;
     --secondary-foreground: 0 0% 98%;
     --muted: 220 10% 15%;
     --muted-foreground: 0 0% 63.9%;
-    --accent: 170 100% 45%;
+    --accent: 170 100% 55%;
     --accent-foreground: 170 100% 15%;
     --destructive: 0 70% 50%;
     --destructive-foreground: 0 0% 98%;
