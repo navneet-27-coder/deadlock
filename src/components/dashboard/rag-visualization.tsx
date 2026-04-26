@@ -47,7 +47,7 @@ const CustomizedDot = (props: any) => {
   const { cx, cy, payload, cycle } = props;
   const isCycleNode = cycle.includes(payload.id);
   const color = payload.type === 'process' ? 'hsl(var(--primary))' : 'hsl(var(--accent))';
-  const r = 10;
+  const r = 12; // Increased size slightly
   
   return (
     <>
@@ -71,53 +71,22 @@ export default function RagVisualization({ systemState, cycle }: Props) {
     const newEdges: Edge[] = [];
     
     const width = 400;
-    const height = 300;
+    const height = 350;
     const cx = width / 2;
     const cy = height / 2;
-    const margin = 30;
-
+    
     const allGraphNodes = [
       ...systemState.processes.map(p => ({ id: p.id, type: 'process' as const })),
       ...systemState.resources.map(r => ({ id: r.id, type: 'resource' as const })),
     ];
     const totalNodes = allGraphNodes.length;
+    const radius = Math.min(width, height) / 2 - 40; // Circle radius
 
     if (totalNodes > 0) {
-      // Points of the diamond layout
-      const pTop = { x: cx, y: margin };
-      const pRight = { x: width - margin, y: cy };
-      const pBottom = { x: cx, y: height - margin };
-      const pLeft = { x: margin, y: cy };
-
-      const sideLengths = [
-          Math.hypot(pRight.x - pTop.x, pRight.y - pTop.y),
-          Math.hypot(pBottom.x - pRight.x, pBottom.y - pRight.y),
-          Math.hypot(pLeft.x - pBottom.x, pLeft.y - pBottom.y),
-          Math.hypot(pTop.x - pLeft.x, pTop.y - pLeft.y),
-      ];
-      const perimeter = sideLengths.reduce((a,b) => a+b, 0);
-
       allGraphNodes.forEach((node, i) => {
-        const distanceAlongPerimeter = (perimeter / totalNodes) * i;
-        let x, y;
-
-        if (distanceAlongPerimeter < sideLengths[0]) { // Top to Right
-          const t = distanceAlongPerimeter / sideLengths[0];
-          x = pTop.x + t * (pRight.x - pTop.x);
-          y = pTop.y + t * (pRight.y - pTop.y);
-        } else if (distanceAlongPerimeter < sideLengths[0] + sideLengths[1]) { // Right to Bottom
-          const t = (distanceAlongPerimeter - sideLengths[0]) / sideLengths[1];
-          x = pRight.x + t * (pBottom.x - pRight.x);
-          y = pRight.y + t * (pBottom.y - pRight.y);
-        } else if (distanceAlongPerimeter < sideLengths[0] + sideLengths[1] + sideLengths[2]) { // Bottom to Left
-          const t = (distanceAlongPerimeter - sideLengths[0] - sideLengths[1]) / sideLengths[2];
-          x = pBottom.x + t * (pLeft.x - pBottom.x);
-          y = pBottom.y + t * (pLeft.y - pBottom.y);
-        } else { // Left to Top
-          const t = (distanceAlongPerimeter - sideLengths[0] - sideLengths[1] - sideLengths[2]) / sideLengths[3];
-          x = pLeft.x + t * (pTop.x - pLeft.x);
-          y = pLeft.y + t * (pTop.y - pLeft.y);
-        }
+        const angle = (i / totalNodes) * 2 * Math.PI - Math.PI / 2; // Start from top
+        const x = cx + radius * Math.cos(angle);
+        const y = cy + radius * Math.sin(angle);
         newNodes.push({ ...node, x, y, size: 100 });
       });
     }
@@ -141,7 +110,7 @@ export default function RagVisualization({ systemState, cycle }: Props) {
       <ResponsiveContainer width="100%" height="100%">
         <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: 20 }}>
           <XAxis type="number" dataKey="x" hide domain={[0, 400]} />
-          <YAxis type="number" dataKey="y" hide domain={[0, 300]} />
+          <YAxis type="number" dataKey="y" hide domain={[0, 350]} />
           <ZAxis type="number" dataKey="size" range={[100, 100]} />
           
           <Tooltip content={<CustomTooltip />} cursor={{ strokeDasharray: '3 3' }} />
@@ -173,7 +142,7 @@ export default function RagVisualization({ systemState, cycle }: Props) {
             const { x: x1, y: y1 } = sourceNode;
             let { x: x2, y: y2 } = targetNode;
             
-            const r = 10; // "Radius" of the diamond
+            const r = 12; // "Radius" of the diamond node
             const dx = x2 - x1;
             const dy = y2 - y1;
             const lineLength = Math.hypot(dx, dy);
@@ -189,12 +158,10 @@ export default function RagVisualization({ systemState, cycle }: Props) {
               const newLength = lineLength - diamondEdgeDist;
               
               if (newLength > 0) {
-                // Shorten the line so it ends at the node's edge.
                 const t = newLength / lineLength;
                 x2 = x1 + t * dx;
                 y2 = y1 + t * dy;
               } else {
-                // If nodes are too close, just draw between centers (or collapse to a point to hide).
                 x2 = x1;
                 y2 = y1;
               }
@@ -222,14 +189,14 @@ export default function RagVisualization({ systemState, cycle }: Props) {
           />
           
           <defs>
-            <marker id="arrow-request" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M 0 0 L 10 5 L 0 10 z" fill="hsl(var(--primary))" />
+            <marker id="arrow-request" viewBox="0 -5 10 10" refX="8" refY="0" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,-5L10,0L0,5" fill="hsl(var(--primary))" />
             </marker>
-            <marker id="arrow-allocation" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M 0 0 L 10 5 L 0 10 z" fill="hsl(var(--accent))" />
+            <marker id="arrow-allocation" viewBox="0 -5 10 10" refX="8" refY="0" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,-5L10,0L0,5" fill="hsl(var(--accent))" />
             </marker>
-            <marker id="arrow-destructive" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M 0 0 L 10 5 L 0 10 z" fill="hsl(var(--destructive))" />
+            <marker id="arrow-destructive" viewBox="0 -5 10 10" refX="8" refY="0" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,-5L10,0L0,5" fill="hsl(var(--destructive))" />
             </marker>
           </defs>
         </ScatterChart>
