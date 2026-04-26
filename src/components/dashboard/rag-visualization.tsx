@@ -173,16 +173,30 @@ export default function RagVisualization({ systemState, cycle }: Props) {
             const { x: x1, y: y1 } = sourceNode;
             let { x: x2, y: y2 } = targetNode;
             
-            const nodeRadius = 10;
+            const r = 10; // "Radius" of the diamond
             const dx = x2 - x1;
             const dy = y2 - y1;
-            const length = Math.hypot(dx, dy);
+            const lineLength = Math.hypot(dx, dy);
 
-            if (length > 0) {
-              const intersectionT = 1 - (nodeRadius / (Math.abs(dx) + Math.abs(dy)));
-              if (intersectionT > 0 && intersectionT < 1) {
-                x2 = x1 + intersectionT * dx;
-                y2 = y1 + intersectionT * dy;
+            if (lineLength > 0) {
+              const angle = Math.atan2(dy, dx);
+              const cosAngle = Math.cos(angle);
+              const sinAngle = Math.sin(angle);
+              
+              // This is the distance from the diamond's center to its edge, at the angle of the line.
+              const diamondEdgeDist = r / (Math.abs(cosAngle) + Math.abs(sinAngle));
+              
+              const newLength = lineLength - diamondEdgeDist;
+              
+              if (newLength > 0) {
+                // Shorten the line so it ends at the node's edge.
+                const t = newLength / lineLength;
+                x2 = x1 + t * dx;
+                y2 = y1 + t * dy;
+              } else {
+                // If nodes are too close, just draw between centers (or collapse to a point to hide).
+                x2 = x1;
+                y2 = y1;
               }
             }
 
