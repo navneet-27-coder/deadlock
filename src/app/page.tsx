@@ -111,25 +111,25 @@ export default function Home() {
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
           <div className="lg:col-span-4 grid gap-4">
              <Card className="glassmorphism">
-                <Tabs defaultValue="matrix" className="w-full">
+                <Tabs defaultValue="graph" className="w-full">
                     <CardHeader className="flex-row items-center justify-center p-0 border-b">
                         <TabsList className="grid w-full grid-cols-2 bg-transparent p-0">
+                             <TabsTrigger value="graph" className="py-4 text-base font-headline rounded-none data-[state=active]:bg-muted/50 data-[state=active]:shadow-none">
+                                <Share2 className="mr-2 h-5 w-5" />
+                                Graph
+                            </TabsTrigger>
                             <TabsTrigger value="matrix" className="py-4 text-base font-headline rounded-none data-[state=active]:bg-muted/50 data-[state=active]:shadow-none">
                                 <GitCommitVertical className="mr-2 h-5 w-5" />
                                 Matrix
                             </TabsTrigger>
-                            <TabsTrigger value="graph" className="py-4 text-base font-headline rounded-none data-[state=active]:bg-muted/50 data-[state=active]:shadow-none">
-                                <Share2 className="mr-2 h-5 w-5" />
-                                Graph
-                            </TabsTrigger>
                         </TabsList>
                     </CardHeader>
                     <CardContent className="p-6">
-                        <TabsContent value="matrix" className="m-0">
-                            <SystemMatrix systemState={systemState} cycle={cycle} />
-                        </TabsContent>
                         <TabsContent value="graph" className="m-0">
                            <RAGVisualization systemState={systemState} cycle={cycle} />
+                        </TabsContent>
+                        <TabsContent value="matrix" className="m-0">
+                            <SystemMatrix systemState={systemState} cycle={cycle} />
                         </TabsContent>
                     </CardContent>
                 </Tabs>
