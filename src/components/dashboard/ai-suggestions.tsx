@@ -1,9 +1,9 @@
 'use client';
 import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
-import { Sparkles, Loader2, ServerCrash, ShieldAlert } from 'lucide-react';
+import { Sparkles, Loader2, ServerCrash, ShieldAlert, Zap } from 'lucide-react';
 import { getDeadlockSuggestionsAction } from '@/app/actions';
-import type { SystemState, DeadlockCycle, DeadlockPreventionOutput } from '@/lib/types';
+import type { SystemState, DeadlockCycle, DeadlockPreventionOutput, ResolutionAction } from '@/lib/types';
 
 interface AiResult {
   suggestions: DeadlockPreventionOutput;
@@ -17,9 +17,10 @@ interface Props {
   availableResources: Record<string, number>;
   onAnalysisComplete: (result: AiResult) => void;
   aiResult: AiResult | null;
+  onResolve: (processId: string) => void;
 }
 
-export default function AiSuggestions({ systemState, deadlock, cycle, availableResources, onAnalysisComplete, aiResult }: Props) {
+export default function AiSuggestions({ systemState, deadlock, cycle, availableResources, onAnalysisComplete, aiResult, onResolve }: Props) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -34,6 +35,8 @@ export default function AiSuggestions({ systemState, deadlock, cycle, availableR
       }
     });
   };
+  
+  const resolution = aiResult?.suggestions.resolutionSuggestion;
 
   return (
     <div className="space-y-4">
@@ -56,7 +59,7 @@ export default function AiSuggestions({ systemState, deadlock, cycle, availableR
         </div>
       )}
 
-      {aiResult && (
+      {aiResult && !resolution && (
          <div className="p-4 rounded-lg border bg-primary/10 text-primary-foreground border-primary/20 flex items-start gap-3">
           <ShieldAlert className="h-5 w-5 mt-1 text-primary shrink-0" />
           <div className="space-y-3">
@@ -73,6 +76,26 @@ export default function AiSuggestions({ systemState, deadlock, cycle, availableR
               </ul>
             </div>
           </div>
+        </div>
+      )}
+
+      {resolution && (
+        <div className="p-4 rounded-lg border bg-destructive/10 text-destructive border-destructive/50 flex flex-col gap-3">
+            <div className="flex items-start gap-3">
+                 <Zap className="h-5 w-5 mt-1 shrink-0" />
+                <div className="space-y-1">
+                    <p className="font-semibold font-headline">AI Resolution Suggestion</p>
+                    <p className="text-sm">{resolution.reason}</p>
+                </div>
+            </div>
+            <Button 
+                onClick={() => onResolve(resolution.processId)} 
+                variant="destructive" 
+                className="w-full"
+            >
+                <Zap className="mr-2 h-4 w-4" />
+                Apply: Terminate Process {resolution.processId}
+            </Button>
         </div>
       )}
     </div>

@@ -21,7 +21,14 @@ export interface DeadlockDetectionResult {
   cycle: DeadlockCycle;
 }
 
+export interface ResolutionAction {
+  action: 'terminate_process';
+  processId: string;
+  reason: string;
+}
+
 export interface DeadlockPreventionOutput {
   summary: string;
   suggestions: string[];
+  resolutionSuggestion?: ResolutionAction;
 }

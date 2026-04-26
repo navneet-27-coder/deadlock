@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview This file implements a Genkit flow to generate intelligent, context-aware suggestions for preventing deadlocks.
+ * @fileOverview This file implements a Genkit flow to generate intelligent, context-aware suggestions for preventing and resolving deadlocks.
  *
  * - getDeadlockPreventionSuggestions - A function that handles generating deadlock prevention suggestions.
  * - DeadlockPreventionInput - The input type for the getDeadlockPreventionSuggestions function.
@@ -50,11 +50,19 @@ const DeadlockPreventionInputSchema = z.object({
 });
 export type DeadlockPreventionInput = z.infer<typeof DeadlockPreventionInputSchema>;
 
+const ResolutionSuggestionSchema = z.object({
+    action: z.literal('terminate_process').describe("The only supported action is to terminate a process."),
+    processId: z.string().describe("The ID of the process to terminate."),
+    reason: z.string().describe("A brief justification for choosing this specific process to terminate.")
+}).describe("A specific action to resolve a detected deadlock. This should only be provided if a deadlock is detected.");
+
+
 const DeadlockPreventionOutputSchema = z.object({
   summary: z.string().describe('A concise summary of the deadlock prevention suggestions.'),
   suggestions: z
     .array(z.string())
     .describe('A list of intelligent, context-aware suggestions for preventing deadlocks.'),
+  resolutionSuggestion: ResolutionSuggestionSchema.optional(),
 });
 export type DeadlockPreventionOutput = z.infer<typeof DeadlockPreventionOutputSchema>;
 
@@ -70,7 +78,7 @@ const deadlockPreventionPrompt = ai.definePrompt({
   output: {schema: DeadlockPreventionOutputSchema},
   prompt: `You are an expert system administrator specializing in operating system resource management and deadlock prevention.
 
-Your task is to analyze the provided system state and generate intelligent, context-aware suggestions for preventing deadlocks. Consider both immediate deadlock detection and future probability.
+Your task is to analyze the provided system state and generate intelligent, context-aware suggestions for preventing deadlocks.
 
 System State:
 Deadlock Detected: {{{deadlockDetected}}}
@@ -88,7 +96,9 @@ Resources:
 Detected Deadlock Cycle: {{{json cyclePath}}}
 {{/if}}
 
-Based on this information, provide a summary and a list of actionable prevention suggestions. Focus on strategies like resource preemption, resource ordering, deadlock avoidance algorithms (e.g., Banker's algorithm concepts), and careful resource allocation. Prioritize suggestions that are practical and directly address the described state.
+Based on this information, provide a summary and a list of actionable prevention suggestions.
+
+IMPORTANT: If a deadlock is detected (deadlockDetected is true), you MUST also provide a 'resolutionSuggestion' by recommending a process to terminate to break the cycle. Choose a process from the cyclePath. Provide the processId and a brief 'reason' for your choice (e.g., "Terminating P1 is effective as it's part of the circular wait.").
 
 Output your response in the following JSON format as described by the output schema.`,
 });

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo, useCallback } from 'react';
-import type { SystemState, DeadlockCycle, DeadlockPreventionOutput } from '@/lib/types';
+import type { SystemState, DeadlockCycle, DeadlockPreventionOutput, ResolutionAction, Process } from '@/lib/types';
 import { detectCycle } from '@/lib/deadlock';
 import DashboardLayout from '@/components/dashboard/dashboard-layout';
 import ProcessResourceManager from '@/components/dashboard/process-resource-manager';
@@ -11,7 +11,7 @@ import SystemStateView from '@/components/dashboard/system-state-view';
 import AiSuggestions from '@/components/dashboard/ai-suggestions';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { BrainCircuit, GitCommitVertical, List, Shield } from 'lucide-react';
+import { BrainCircuit, GitCommitVertical, List, Shield, AlertTriangle } from 'lucide-react';
 
 interface AiResult {
   suggestions: DeadlockPreventionOutput;
@@ -29,6 +29,18 @@ const safeState: SystemState = {
   ],
 };
 
+const deadlockState: SystemState = {
+  processes: [
+    { id: 'P0', allocated: { R1: 1 }, requested: { R0: 1 } },
+    { id: 'P1', allocated: { R0: 1 }, requested: { R1: 1 } },
+  ],
+  resources: [
+    { id: 'R0', instances: 1 },
+    { id: 'R1', instances: 1 },
+  ],
+};
+
+
 export default function Home() {
   const [systemState, setSystemState] = useState<SystemState>(safeState);
   const [aiResult, setAiResult] = useState<AiResult | null>(null);
@@ -38,14 +50,20 @@ export default function Home() {
     return { deadlock: result.deadlock, cycle: result.cycle };
   }, [systemState]);
 
-  const updateSystemState = (newState: SystemState) => {
+  const updateSystemState = useCallback((newState: SystemState) => {
     setSystemState(newState);
     setAiResult(null);
-  };
+  }, []);
   
   const handleAnalysisComplete = useCallback((result: AiResult) => {
     setAiResult(result);
   }, []);
+
+  const handleResolveDeadlock = useCallback((processId: string) => {
+    const newState: SystemState = JSON.parse(JSON.stringify(systemState));
+    newState.processes = newState.processes.filter((p: Process) => p.id !== processId);
+    updateSystemState(newState);
+  }, [systemState, updateSystemState]);
 
   const availableResources = useMemo(() => {
     const available: Record<string, number> = {};
@@ -112,6 +130,7 @@ export default function Home() {
                   availableResources={availableResources} 
                   onAnalysisComplete={handleAnalysisComplete}
                   aiResult={aiResult}
+                  onResolve={handleResolveDeadlock}
                 />
               </CardContent>
             </Card>
@@ -121,10 +140,14 @@ export default function Home() {
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-lg font-medium font-headline">Scenarios</CardTitle>
               </CardHeader>
-              <CardContent>
-                <Button onClick={() => updateSystemState(safeState)} variant="outline" disabled={!deadlock} className="w-full">
+              <CardContent className="grid grid-cols-2 gap-2">
+                <Button onClick={() => updateSystemState(safeState)} variant="outline" disabled={!deadlock && systemState.processes.length === 2}>
                    <Shield />
-                  Reset to Safe
+                  Safe State
+                </Button>
+                 <Button onClick={() => updateSystemState(deadlockState)} variant="destructive" disabled={deadlock} className="bg-destructive/80">
+                   <AlertTriangle />
+                  Create Deadlock
                 </Button>
               </CardContent>
             </Card>
