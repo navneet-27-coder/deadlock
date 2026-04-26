@@ -52,7 +52,7 @@ const CustomizedDot = (props: any) => {
   return (
     <>
       <path 
-        d={`M${cx},${cy - r} L${cx + r},${cy} L${cx},${cy + r} L${cx - r},${cy} Z`}
+        d={`M${cx - r},${cy} L${cx},${cy - r} L${cx + r},${cy} L${cx},${cy + r} Z`}
         fill={color}
         stroke={isCycleNode ? 'hsl(var(--destructive))' : 'hsl(var(--foreground))'}
         strokeWidth={isCycleNode ? 3 : 1.5}
@@ -74,56 +74,35 @@ export default function RagVisualization({ systemState, cycle }: Props) {
     const height = 300;
     const cx = width / 2;
     const cy = height / 2;
-    const xMargin = 60;
-    const yMargin = 40;
 
-    const processes = systemState.processes;
-    const resources = systemState.resources;
-    const processCount = processes.length;
-    const resourceCount = resources.length;
+    const allGraphNodes = [
+      ...systemState.processes.map(p => ({ id: p.id, type: 'process' as const })),
+      ...systemState.resources.map(r => ({ id: r.id, type: 'resource' as const })),
+    ];
+    const totalNodes = allGraphNodes.length;
+    const radius = Math.min(width, height) / 2 - 40; // Circle radius
 
-    // Place processes on the left half of the diamond
-    if (processCount > 0) {
-      processes.forEach((p, i) => {
-        const t = (i + 0.5) / processCount;
-        let x: number, y: number;
-
-        if (t <= 0.5) { // Bottom-to-left edge
-          const t2 = t * 2;
-          x = cx + (xMargin - cx) * t2;
-          y = (height - yMargin) + (cy - (height - yMargin)) * t2;
-        } else { // Left-to-top edge
-          const t2 = (t - 0.5) * 2;
-          x = xMargin + (cx - xMargin) * t2;
-          y = cy + (yMargin - cy) * t2;
-        }
-        newNodes.push({ id: p.id, type: 'process', x, y, size: 100 });
-        Object.keys(p.requested).forEach(rId => newEdges.push({ source: p.id, target: rId, type: 'request' }));
-      });
-    }
-
-    // Place resources on the right half of the diamond
-    if (resourceCount > 0) {
-      resources.forEach((r, i) => {
-        const t = (i + 0.5) / resourceCount;
-        let x: number, y: number;
-        if (t <= 0.5) { // Bottom-to-right edge
-          const t2 = t * 2;
-          x = cx + ((width - xMargin) - cx) * t2;
-          y = (height - yMargin) + (cy - (height - yMargin)) * t2;
-        } else { // Right-to-top edge
-          const t2 = (t - 0.5) * 2;
-          x = (width - xMargin) + (cx - (width - xMargin)) * t2;
-          y = cy + (yMargin - cy) * t2;
-        }
-        newNodes.push({ id: r.id, type: 'resource', x, y, size: 100 });
-        systemState.processes.forEach(p => {
-            if (p.allocated[r.id]) {
-                newEdges.push({ source: r.id, target: p.id, type: 'allocation' });
+    allGraphNodes.forEach((node, i) => {
+      const angle = (i / totalNodes) * 2 * Math.PI - Math.PI / 2; // Start from top
+      const x = cx + radius * Math.cos(angle);
+      const y = cy + radius * Math.sin(angle);
+      newNodes.push({ ...node, x, y, size: 100 });
+    });
+    
+    systemState.processes.forEach(p => {
+        // Request edges
+        Object.keys(p.requested).forEach(rId => {
+            if (p.requested[rId] > 0) {
+                newEdges.push({ source: p.id, target: rId, type: 'request' });
             }
         });
-      });
-    }
+        // Allocation edges
+        Object.keys(p.allocated).forEach(rId => {
+             if (p.allocated[rId] > 0) {
+                newEdges.push({ source: rId, target: p.id, type: 'allocation' });
+            }
+        })
+    });
     
     return { nodes: newNodes, edges: newEdges };
   }, [systemState]);
@@ -146,7 +125,7 @@ export default function RagVisualization({ systemState, cycle }: Props) {
             const targetNode = nodes.find(n => n.id === edge.target);
 
             if (!sourceNode || !targetNode) return null;
-
+            
             const isCycleEdge = cycleSet.has(sourceNode.id) && cycleSet.has(targetNode.id) &&
               cycle.indexOf(sourceNode.id) === (cycle.indexOf(targetNode.id) - 1 + cycle.length) % cycle.length;
 
@@ -163,20 +142,13 @@ export default function RagVisualization({ systemState, cycle }: Props) {
                 strokeColor = 'hsl(var(--accent))';
                 markerId = 'url(#arrow-allocation)';
             }
-
+            
             const { x: x1, y: y1 } = sourceNode;
             let { x: x2, y: y2 } = targetNode;
-
-            const midX = (x1 + x2) / 2;
-            const midY = (y1 + y2) / 2;
-            const curvature = 0.2;
-            const controlX = midX + (y2 - y1) * curvature;
-            const controlY = midY - (x2 - x1) * curvature;
             
-            // Adjust the end point to not overlap the node
             const nodeRadius = 12; // A bit larger than the diamond's 'r' (10)
-            const dx = x2 - controlX;
-            const dy = y2 - controlY;
+            const dx = x2 - x1;
+            const dy = y2 - y1;
             const length = Math.sqrt(dx * dx + dy * dy);
 
             if (length > 0) {
@@ -186,15 +158,15 @@ export default function RagVisualization({ systemState, cycle }: Props) {
               y2 = y2 - unitDy * nodeRadius;
             }
 
-            const pathData = `M${x1},${y1} Q${controlX},${controlY} ${x2},${y2}`;
-
             return (
-              <path
+              <line
                 key={`edge-${index}`}
-                d={pathData}
+                x1={x1}
+                y1={y1}
+                x2={x2}
+                y2={y2}
                 stroke={strokeColor}
                 strokeWidth={isCycleEdge ? 2.5 : 1.5}
-                fill="none"
                 markerEnd={markerId}
               />
             );
@@ -208,13 +180,13 @@ export default function RagVisualization({ systemState, cycle }: Props) {
           />
           
           <defs>
-            <marker id="arrow-request" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <marker id="arrow-request" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
               <path d="M 0 0 L 10 5 L 0 10 z" fill="hsl(var(--primary))" />
             </marker>
-            <marker id="arrow-allocation" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <marker id="arrow-allocation" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
               <path d="M 0 0 L 10 5 L 0 10 z" fill="hsl(var(--accent))" />
             </marker>
-            <marker id="arrow-destructive" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <marker id="arrow-destructive" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
               <path d="M 0 0 L 10 5 L 0 10 z" fill="hsl(var(--destructive))" />
             </marker>
           </defs>
