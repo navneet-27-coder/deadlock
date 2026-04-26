@@ -165,13 +165,26 @@ export default function RagVisualization({ systemState, cycle }: Props) {
             }
 
             const { x: x1, y: y1 } = sourceNode;
-            const { x: x2, y: y2 } = targetNode;
+            let { x: x2, y: y2 } = targetNode;
 
             const midX = (x1 + x2) / 2;
             const midY = (y1 + y2) / 2;
             const curvature = 0.2;
             const controlX = midX + (y2 - y1) * curvature;
             const controlY = midY - (x2 - x1) * curvature;
+            
+            // Adjust the end point to not overlap the node
+            const nodeRadius = 12; // A bit larger than the diamond's 'r' (10)
+            const dx = x2 - controlX;
+            const dy = y2 - controlY;
+            const length = Math.sqrt(dx * dx + dy * dy);
+
+            if (length > 0) {
+              const unitDx = dx / length;
+              const unitDy = dy / length;
+              x2 = x2 - unitDx * nodeRadius;
+              y2 = y2 - unitDy * nodeRadius;
+            }
 
             const pathData = `M${x1},${y1} Q${controlX},${controlY} ${x2},${y2}`;
 
