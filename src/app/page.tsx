@@ -140,14 +140,10 @@ export default function Home() {
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-lg font-medium font-headline">Scenarios</CardTitle>
               </CardHeader>
-              <CardContent className="grid grid-cols-2 gap-2">
-                <Button onClick={() => updateSystemState(safeState)} variant="outline" disabled={!deadlock && systemState.processes.length === 2}>
+              <CardContent className="grid grid-cols-1 gap-2">
+                <Button onClick={() => updateSystemState(safeState)} variant="outline">
                    <Shield />
-                  Safe State
-                </Button>
-                 <Button onClick={() => updateSystemState(deadlockState)} variant="destructive" disabled={deadlock} className="bg-destructive/80">
-                   <AlertTriangle />
-                  Create Deadlock
+                  Reset to Safe State
                 </Button>
               </CardContent>
             </Card>

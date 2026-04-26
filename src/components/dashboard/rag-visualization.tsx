@@ -52,8 +52,8 @@ const CustomizedDot = (props: any) => {
   
   return (
     <>
-      <Dot cx={cx} cy={cy} r={6} fill={color} stroke={isCycleNode ? 'hsl(var(--destructive))' : '#fff'} strokeWidth={isCycleNode ? 3 : 1} />
-      <text x={cx} y={cy} dy={-12} fill="hsl(var(--foreground))" fontSize={12} textAnchor="middle">
+      <Dot cx={cx} cy={cy} r={8} fill={color} stroke={isCycleNode ? 'hsl(var(--destructive))' : 'hsl(var(--foreground))'} strokeWidth={isCycleNode ? 3 : 1} />
+      <text x={cx} y={cy} dy={-15} fill="hsl(var(--foreground))" fontSize={14} textAnchor="middle" className="font-bold font-code">
         {payload.id}
       </text>
     </>
@@ -65,38 +65,39 @@ export default function RagVisualization({ systemState, cycle }: Props) {
   const { nodes, edges } = useMemo(() => {
     const newNodes: Node[] = [];
     const newEdges: Edge[] = [];
-    const radius = 150;
-    const center = { x: 200, y: 150 };
+    
+    const width = 400;
+    const height = 300;
+    const pX = width * 0.15;
+    const rX = width * 0.85;
 
     const processCount = systemState.processes.length;
     const resourceCount = systemState.resources.length;
 
     systemState.processes.forEach((p, i) => {
-      const angle = (i / processCount) * 2 * Math.PI;
-      newNodes.push({
-        id: p.id,
-        type: 'process',
-        x: center.x + radius * Math.cos(angle),
-        y: center.y + radius * Math.sin(angle),
-        size: 100,
-      });
-      Object.keys(p.requested).forEach(rId => newEdges.push({ source: p.id, target: rId, type: 'request' }));
+        newNodes.push({
+            id: p.id,
+            type: 'process',
+            x: pX,
+            y: processCount > 1 ? (height / (processCount + 1)) * (i + 1) : height / 2,
+            size: 100,
+        });
+        Object.keys(p.requested).forEach(rId => newEdges.push({ source: p.id, target: rId, type: 'request' }));
     });
 
     systemState.resources.forEach((r, i) => {
-      const angle = (i / resourceCount) * 2 * Math.PI + Math.PI / resourceCount;
-      newNodes.push({
-        id: r.id,
-        type: 'resource',
-        x: center.x + (radius * 0.6) * Math.cos(angle),
-        y: center.y + (radius * 0.6) * Math.sin(angle),
-        size: 100,
-      });
-      systemState.processes.forEach(p => {
-        if (p.allocated[r.id]) {
-          newEdges.push({ source: r.id, target: p.id, type: 'allocation' });
-        }
-      });
+        newNodes.push({
+            id: r.id,
+            type: 'resource',
+            x: rX,
+            y: resourceCount > 1 ? (height / (resourceCount + 1)) * (i + 1) : height / 2,
+            size: 100,
+        });
+        systemState.processes.forEach(p => {
+            if (p.allocated[r.id]) {
+                newEdges.push({ source: r.id, target: p.id, type: 'allocation' });
+            }
+        });
     });
 
     return { nodes: newNodes, edges: newEdges };
@@ -108,8 +109,8 @@ export default function RagVisualization({ systemState, cycle }: Props) {
     <div className="h-[350px] w-full">
       <ResponsiveContainer width="100%" height="100%">
         <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: 20 }}>
-          <XAxis type="number" dataKey="x" hide domain={['dataMin - 50', 'dataMax + 50']} />
-          <YAxis type="number" dataKey="y" hide domain={['dataMin - 50', 'dataMax + 50']} />
+          <XAxis type="number" dataKey="x" hide domain={[0, 400]} />
+          <YAxis type="number" dataKey="y" hide domain={[0, 300]} />
           <ZAxis type="number" dataKey="size" range={[100, 100]} />
           
           <Tooltip content={<CustomTooltip />} cursor={{ strokeDasharray: '3 3' }} />
@@ -124,6 +125,20 @@ export default function RagVisualization({ systemState, cycle }: Props) {
             const isCycleEdge = cycleSet.has(sourceNode.id) && cycleSet.has(targetNode.id) &&
               cycle.indexOf(sourceNode.id) === (cycle.indexOf(targetNode.id) - 1 + cycle.length) % cycle.length;
 
+            let strokeColor = 'hsl(var(--border))';
+            let markerId = '';
+
+            if (isCycleEdge) {
+                strokeColor = 'hsl(var(--destructive))';
+                markerId = 'url(#arrow-destructive)';
+            } else if (edge.type === 'request') {
+                strokeColor = 'hsl(var(--primary))';
+                markerId = 'url(#arrow-request)';
+            } else if (edge.type === 'allocation') {
+                strokeColor = 'hsl(var(--accent))';
+                markerId = 'url(#arrow-allocation)';
+            }
+
             return (
               <line
                 key={`edge-${index}`}
@@ -131,9 +146,9 @@ export default function RagVisualization({ systemState, cycle }: Props) {
                 y1={sourceNode.y}
                 x2={targetNode.x}
                 y2={targetNode.y}
-                stroke={isCycleEdge ? 'hsl(var(--destructive))' : 'hsl(var(--border))'}
-                strokeWidth={isCycleEdge ? 2 : 1}
-                markerEnd={edge.type === 'request' ? 'url(#arrow-request)' : 'url(#arrow-allocation)'}
+                stroke={strokeColor}
+                strokeWidth={isCycleEdge ? 2.5 : 1.5}
+                markerEnd={markerId}
               />
             );
           })}
@@ -146,11 +161,14 @@ export default function RagVisualization({ systemState, cycle }: Props) {
           />
           
           <defs>
-            <marker id="arrow-request" viewBox="0 0 10 10" refX="13" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M 0 0 L 10 5 L 0 10 z" fill="hsl(var(--border))" />
+            <marker id="arrow-request" viewBox="0 0 10 10" refX="15" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="hsl(var(--primary))" />
             </marker>
-            <marker id="arrow-allocation" viewBox="0 0 10 10" refX="13" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M 0 0 L 10 5 L 0 10 z" fill="hsl(var(--border))" />
+            <marker id="arrow-allocation" viewBox="0 0 10 10" refX="15" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="hsl(var(--accent))" />
+            </marker>
+            <marker id="arrow-destructive" viewBox="0 0 10 10" refX="15" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="hsl(var(--destructive))" />
             </marker>
           </defs>
         </ScatterChart>
