@@ -20,7 +20,7 @@ export default function SystemMatrix({ systemState, cycle }: Props) {
       <Table className="min-w-full">
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            <TableHead className="w-[100px] font-bold">Process</TableHead>
+            <TableHead className="w-[100px] font-bold text-foreground">Process</TableHead>
             {resources.map(resource => (
               <TableHead 
                 key={resource.id} 
@@ -67,7 +67,7 @@ export default function SystemMatrix({ systemState, cycle }: Props) {
                           variant={isCycleEdgeAllocated ? 'destructive' : 'secondary'}
                           className={cn(
                             "flex items-center gap-1 w-20 justify-center",
-                            !isCycleEdgeAllocated && "bg-accent/20 text-accent-foreground border-accent/30"
+                            !isCycleEdgeAllocated && "bg-accent/20 text-accent border-accent/30"
                           )}
                         >
                           <Check className="h-3 w-3" />
