@@ -11,7 +11,7 @@ import SystemStateView from '@/components/dashboard/system-state-view';
 import AiSuggestions from '@/components/dashboard/ai-suggestions';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { BrainCircuit, GitCommitVertical, List, Shield, Share2 } from 'lucide-react';
+import { BrainCircuit, GitCommitVertical, List, Shield, Share2, AlertTriangle } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import RAGVisualization from '@/components/dashboard/rag-visualization';
 
@@ -52,6 +52,35 @@ export default function Home() {
   const handleResolveDeadlock = useCallback((processId: string) => {
     const newState: SystemState = JSON.parse(JSON.stringify(systemState));
     newState.processes = newState.processes.filter((p: Process) => p.id !== processId);
+    updateSystemState(newState);
+  }, [systemState, updateSystemState]);
+
+  const handleCreateDeadlockScenario = useCallback(() => {
+    const newState: SystemState = JSON.parse(JSON.stringify(systemState));
+    const numProcesses = newState.processes.length;
+
+    if (numProcesses < 2) {
+      // You need at least 2 processes to create a circular wait
+      return;
+    }
+
+    // Ensure there are enough resources for the cycle
+    const numResources = newState.resources.length;
+    if (numProcesses > numResources) {
+      for (let i = numResources; i < numProcesses; i++) {
+        newState.resources.push({ id: `R${i}`, instances: 1 });
+      }
+    }
+
+    // Create the circular wait condition
+    newState.processes.forEach((p, i) => {
+      const resourceToHoldId = newState.resources[i % newState.resources.length].id;
+      const resourceToRequestId = newState.resources[(i + 1) % numProcesses].id;
+      
+      p.allocated = { [resourceToHoldId]: 1 };
+      p.requested = { [resourceToRequestId]: 1 };
+    });
+
     updateSystemState(newState);
   }, [systemState, updateSystemState]);
 
@@ -149,6 +178,10 @@ export default function Home() {
                 <Button onClick={() => updateSystemState(safeState)} variant="outline">
                    <Shield className="mr-2 h-4 w-4" />
                   Reset to Safe State
+                </Button>
+                <Button onClick={handleCreateDeadlockScenario} variant="outline">
+                  <AlertTriangle className="mr-2 h-4 w-4 text-destructive" />
+                  Create Deadlock Scenario
                 </Button>
               </CardContent>
             </Card>
