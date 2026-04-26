@@ -72,6 +72,19 @@ export default function Home() {
     return available;
   }, [systemState]);
 
+  const deadlockProbability = useMemo(() => {
+    const requestedResources = new Set<string>();
+    systemState.processes.forEach(p => {
+      Object.keys(p.requested).forEach(rId => {
+        if (p.requested[rId] > 0) {
+            requestedResources.add(rId);
+        }
+      });
+    });
+    const probability = deadlock ? 100 : (cycle.length > 0 ? 75 : (requestedResources.size * 10));
+    return Math.min(100, probability);
+  }, [systemState, deadlock, cycle]);
+
   return (
     <DashboardLayout>
       <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
@@ -84,7 +97,7 @@ export default function Home() {
           deadlock={deadlock} 
           processCount={systemState.processes.length}
           resourceCount={systemState.resources.length}
-          deadlockProbability={aiResult?.probability ?? null}
+          deadlockProbability={deadlockProbability}
         />
 
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
