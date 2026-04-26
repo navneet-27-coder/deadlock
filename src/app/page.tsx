@@ -1,12 +1,12 @@
 'use client';
 
 import { useState, useMemo, useCallback } from 'react';
-import type { SystemState, DeadlockCycle, DeadlockPreventionOutput, ResolutionAction, Process } from '@/lib/types';
+import type { SystemState, DeadlockCycle, DeadlockPreventionOutput, Process } from '@/lib/types';
 import { detectCycle } from '@/lib/deadlock';
 import DashboardLayout from '@/components/dashboard/dashboard-layout';
 import ProcessResourceManager from '@/components/dashboard/process-resource-manager';
 import StatusCards from '@/components/dashboard/status-cards';
-import RagVisualization from '@/components/dashboard/rag-visualization';
+import SystemMatrix from '@/components/dashboard/system-matrix';
 import SystemStateView from '@/components/dashboard/system-state-view';
 import AiSuggestions from '@/components/dashboard/ai-suggestions';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -110,11 +110,11 @@ export default function Home() {
           <div className="lg:col-span-4 grid gap-4">
             <Card className="glassmorphism">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-lg font-medium font-headline">Resource Allocation Graph</CardTitle>
+                <CardTitle className="text-lg font-medium font-headline">System Relationship Matrix</CardTitle>
                 <GitCommitVertical className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <RagVisualization systemState={systemState} cycle={cycle} />
+                <SystemMatrix systemState={systemState} cycle={cycle} />
               </CardContent>
             </Card>
             <Card className="glassmorphism">
@@ -137,13 +137,17 @@ export default function Home() {
           </div>
           <div className="lg:col-span-3 grid gap-4">
             <Card className="glassmorphism">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-lg font-medium font-headline">Scenarios</CardTitle>
               </CardHeader>
               <CardContent className="grid grid-cols-1 gap-2">
                 <Button onClick={() => updateSystemState(safeState)} variant="outline">
-                   <Shield />
+                   <Shield className="mr-2 h-4 w-4" />
                   Reset to Safe State
+                </Button>
+                <Button onClick={() => updateSystemState(deadlockState)} variant="destructive">
+                   <AlertTriangle className="mr-2 h-4 w-4" />
+                  Create Deadlock
                 </Button>
               </CardContent>
             </Card>
