@@ -11,7 +11,9 @@ import SystemStateView from '@/components/dashboard/system-state-view';
 import AiSuggestions from '@/components/dashboard/ai-suggestions';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { BrainCircuit, GitCommitVertical, List, Shield } from 'lucide-react';
+import { BrainCircuit, GitCommitVertical, List, Shield, Share2, AlertTriangle } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import RAGVisualization from '@/components/dashboard/rag-visualization';
 
 interface AiResult {
   suggestions: DeadlockPreventionOutput;
@@ -108,14 +110,29 @@ export default function Home() {
 
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
           <div className="lg:col-span-4 grid gap-4">
-            <Card className="glassmorphism">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-lg font-medium font-headline">System Relationship Matrix</CardTitle>
-                <GitCommitVertical className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <SystemMatrix systemState={systemState} cycle={cycle} />
-              </CardContent>
+             <Card className="glassmorphism">
+                <Tabs defaultValue="matrix" className="w-full">
+                    <CardHeader className="flex-row items-center justify-center p-0 border-b">
+                        <TabsList className="grid w-full grid-cols-2 bg-transparent p-0">
+                            <TabsTrigger value="matrix" className="py-4 text-base font-headline rounded-none data-[state=active]:bg-muted/50 data-[state=active]:shadow-none">
+                                <GitCommitVertical className="mr-2 h-5 w-5" />
+                                Matrix
+                            </TabsTrigger>
+                            <TabsTrigger value="graph" className="py-4 text-base font-headline rounded-none data-[state=active]:bg-muted/50 data-[state=active]:shadow-none">
+                                <Share2 className="mr-2 h-5 w-5" />
+                                Graph
+                            </TabsTrigger>
+                        </TabsList>
+                    </CardHeader>
+                    <CardContent className="p-6">
+                        <TabsContent value="matrix" className="m-0">
+                            <SystemMatrix systemState={systemState} cycle={cycle} />
+                        </TabsContent>
+                        <TabsContent value="graph" className="m-0">
+                           <RAGVisualization systemState={systemState} cycle={cycle} />
+                        </TabsContent>
+                    </CardContent>
+                </Tabs>
             </Card>
             <Card className="glassmorphism">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -140,10 +157,14 @@ export default function Home() {
                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-lg font-medium font-headline">Scenarios</CardTitle>
               </CardHeader>
-              <CardContent className="grid grid-cols-1 gap-2">
+              <CardContent className="grid grid-cols-2 gap-2">
                 <Button onClick={() => updateSystemState(safeState)} variant="outline">
                    <Shield className="mr-2 h-4 w-4" />
-                  Reset to Safe State
+                  Load Safe State
+                </Button>
+                 <Button onClick={() => updateSystemState(deadlockState)} variant="destructive">
+                   <AlertTriangle className="mr-2 h-4 w-4" />
+                  Load Deadlock
                 </Button>
               </CardContent>
             </Card>
