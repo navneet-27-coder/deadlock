@@ -164,15 +164,24 @@ export default function RagVisualization({ systemState, cycle }: Props) {
                 markerId = 'url(#arrow-allocation)';
             }
 
+            const { x: x1, y: y1 } = sourceNode;
+            const { x: x2, y: y2 } = targetNode;
+
+            const midX = (x1 + x2) / 2;
+            const midY = (y1 + y2) / 2;
+            const curvature = 0.2;
+            const controlX = midX + (y2 - y1) * curvature;
+            const controlY = midY - (x2 - x1) * curvature;
+
+            const pathData = `M${x1},${y1} Q${controlX},${controlY} ${x2},${y2}`;
+
             return (
-              <line
+              <path
                 key={`edge-${index}`}
-                x1={sourceNode.x}
-                y1={sourceNode.y}
-                x2={targetNode.x}
-                y2={targetNode.y}
+                d={pathData}
                 stroke={strokeColor}
                 strokeWidth={isCycleEdge ? 2.5 : 1.5}
+                fill="none"
                 markerEnd={markerId}
               />
             );
