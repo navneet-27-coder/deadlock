@@ -10,24 +10,39 @@ import RagVisualization from '@/components/dashboard/rag-visualization';
 import SystemStateView from '@/components/dashboard/system-state-view';
 import AiSuggestions from '@/components/dashboard/ai-suggestions';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { BrainCircuit, GitCommitVertical, List } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { BrainCircuit, GitCommitVertical, List, Zap, Shield } from 'lucide-react';
 
 interface AiResult {
   suggestions: DeadlockPreventionOutput;
   probability: number;
 }
 
+const safeState: SystemState = {
+  processes: [
+    { id: 'P0', allocated: { R0: 1 }, requested: {} },
+    { id: 'P1', allocated: {}, requested: { R1: 1 } },
+  ],
+  resources: [
+    { id: 'R0', instances: 1 },
+    { id: 'R1', instances: 1 },
+  ],
+};
+
+const deadlockState: SystemState = {
+  processes: [
+    { id: 'P0', allocated: { R0: 1 }, requested: { R1: 1 } },
+    { id: 'P1', allocated: { R1: 1 }, requested: { R0: 1 } },
+  ],
+  resources: [
+    { id: 'R0', instances: 1 },
+    { id: 'R1', instances: 1 },
+  ],
+};
+
+
 export default function Home() {
-  const [systemState, setSystemState] = useState<SystemState>({
-    processes: [
-      { id: 'P0', allocated: { R0: 1 }, requested: { R1: 1 } },
-      { id: 'P1', allocated: { R1: 1 }, requested: { R0: 1 } },
-    ],
-    resources: [
-      { id: 'R0', instances: 1 },
-      { id: 'R1', instances: 1 },
-    ],
-  });
+  const [systemState, setSystemState] = useState<SystemState>(safeState);
   const [aiResult, setAiResult] = useState<AiResult | null>(null);
 
   const { deadlock, cycle } = useMemo(() => {
@@ -101,6 +116,21 @@ export default function Home() {
             </Card>
           </div>
           <div className="lg:col-span-3 grid gap-4">
+            <Card className="glassmorphism">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-lg font-medium font-headline">Scenarios</CardTitle>
+              </CardHeader>
+              <CardContent className="grid grid-cols-2 gap-2">
+                 <Button onClick={() => updateSystemState(deadlockState)} disabled={deadlock}>
+                  <Zap />
+                  Create Deadlock
+                </Button>
+                <Button onClick={() => updateSystemState(safeState)} variant="outline" disabled={!deadlock}>
+                   <Shield />
+                  Reset to Safe
+                </Button>
+              </CardContent>
+            </Card>
             <Card className="glassmorphism h-fit">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-lg font-medium font-headline">System State Manager</CardTitle>

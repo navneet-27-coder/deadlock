@@ -7,6 +7,7 @@ import { Plus, Minus, Cpu, Database, Save, GitCommitHorizontal, X } from 'lucide
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
+import { useEffect } from 'react';
 
 import { Form } from '@/components/ui/form';
 
@@ -56,6 +57,10 @@ export default function ProcessResourceManager({ systemState, onStateChange }: P
     resolver: zodResolver(formSchema),
     defaultValues: transformToFormData(systemState),
   });
+
+  useEffect(() => {
+    form.reset(transformToFormData(systemState));
+  }, [systemState, form]);
 
   const { fields: resourceFields, append: appendResource, remove: removeResource } = useFieldArray({
     control: form.control,
