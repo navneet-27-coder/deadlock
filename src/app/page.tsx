@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useMemo } from 'react';
-import type { SystemState, DeadlockCycle } from '@/lib/types';
+import { useState, useMemo, useCallback } from 'react';
+import type { SystemState, DeadlockCycle, DeadlockPreventionOutput } from '@/lib/types';
 import { detectCycle } from '@/lib/deadlock';
 import DashboardLayout from '@/components/dashboard/dashboard-layout';
 import ProcessResourceManager from '@/components/dashboard/process-resource-manager';
@@ -11,6 +11,11 @@ import SystemStateView from '@/components/dashboard/system-state-view';
 import AiSuggestions from '@/components/dashboard/ai-suggestions';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BrainCircuit, GitCommitVertical, List } from 'lucide-react';
+
+interface AiResult {
+  suggestions: DeadlockPreventionOutput;
+  probability: number;
+}
 
 export default function Home() {
   const [systemState, setSystemState] = useState<SystemState>({
@@ -23,6 +28,7 @@ export default function Home() {
       { id: 'R1', instances: 1 },
     ],
   });
+  const [aiResult, setAiResult] = useState<AiResult | null>(null);
 
   const { deadlock, cycle } = useMemo(() => {
     const result = detectCycle(systemState);
@@ -31,7 +37,12 @@ export default function Home() {
 
   const updateSystemState = (newState: SystemState) => {
     setSystemState(newState);
+    setAiResult(null);
   };
+  
+  const handleAnalysisComplete = useCallback((result: AiResult) => {
+    setAiResult(result);
+  }, []);
 
   const availableResources = useMemo(() => {
     const available: Record<string, number> = {};
@@ -54,7 +65,12 @@ export default function Home() {
             Dashboard
           </h1>
         </div>
-        <StatusCards deadlock={deadlock} />
+        <StatusCards 
+          deadlock={deadlock} 
+          processCount={systemState.processes.length}
+          resourceCount={systemState.resources.length}
+          deadlockProbability={aiResult?.probability ?? null}
+        />
 
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
           <div className="lg:col-span-4 grid gap-4">
@@ -73,7 +89,14 @@ export default function Home() {
                 <BrainCircuit className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <AiSuggestions systemState={systemState} deadlock={deadlock} cycle={cycle} availableResources={availableResources} />
+                <AiSuggestions 
+                  systemState={systemState} 
+                  deadlock={deadlock} 
+                  cycle={cycle} 
+                  availableResources={availableResources} 
+                  onAnalysisComplete={handleAnalysisComplete}
+                  aiResult={aiResult}
+                />
               </CardContent>
             </Card>
           </div>

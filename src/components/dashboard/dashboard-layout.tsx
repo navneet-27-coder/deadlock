@@ -1,7 +1,7 @@
 'use client';
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bot, Home, Settings } from 'lucide-react';
+import { Bot, Home, Shield, History, Lightbulb } from 'lucide-react';
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -10,16 +10,18 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   const navItems = [
     { href: '/', icon: Home, label: 'Dashboard' },
-    { href: '/admin', icon: Settings, label: 'Admin' },
+    { href: '/history', icon: History, label: 'History' },
+    { href: '/learn', icon: Lightbulb, label: 'Learn' },
+    { href: '/admin', icon: Shield, label: 'Admin' },
   ];
 
   return (
     <TooltipProvider>
       <div className="flex min-h-screen w-full flex-col bg-background">
-        <aside className="fixed inset-y-0 left-0 z-10 hidden w-14 flex-col border-r bg-background sm:flex">
+        <aside className="fixed inset-y-0 left-0 z-10 hidden w-14 flex-col border-r bg-background/80 backdrop-blur-lg sm:flex">
           <nav className="flex flex-col items-center gap-4 px-2 sm:py-5">
             <Link
-              href="#"
+              href="/"
               className="group flex h-9 w-9 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:h-8 md:w-8 md:text-base"
             >
               <Bot className="h-4 w-4 transition-all group-hover:scale-110" />

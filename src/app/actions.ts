@@ -1,7 +1,7 @@
 'use server';
 
 import { getDeadlockPreventionSuggestions, DeadlockPreventionInput } from '@/ai/flows/deadlock-prevention-suggestions';
-import type { SystemState, DeadlockCycle, Process as AppProcess, Resource as AppResource } from '@/lib/types';
+import type { SystemState, DeadlockCycle, Process as AppProcess, Resource as AppResource, DeadlockPreventionOutput } from '@/lib/types';
 
 // Helper to transform app state to AI input state
 const transformToAiInput = (
@@ -40,11 +40,11 @@ export async function getDeadlockSuggestionsAction(
     deadlock: boolean,
     cycle: DeadlockCycle,
     availableResources: Record<string, number>
-) {
+): Promise<{ success: true, data: { suggestions: DeadlockPreventionOutput, probability: number } } | { success: false, error: string }> {
   try {
     const input = transformToAiInput(systemState, deadlock, cycle, availableResources);
     const result = await getDeadlockPreventionSuggestions(input);
-    return { success: true, data: result };
+    return { success: true, data: { suggestions: result, probability: input.deadlockProbability } };
   } catch (error) {
     console.error("AI suggestion generation failed:", error);
     return { success: false, error: 'Failed to generate AI suggestions. Please check the server logs.' };

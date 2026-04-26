@@ -20,3 +20,8 @@ export interface DeadlockDetectionResult {
   deadlock: boolean;
   cycle: DeadlockCycle;
 }
+
+export interface DeadlockPreventionOutput {
+  summary: string;
+  suggestions: string[];
+}
