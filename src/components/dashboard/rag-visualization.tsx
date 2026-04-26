@@ -8,8 +8,6 @@ import {
   ZAxis,
   Tooltip,
   ResponsiveContainer,
-  Label,
-  Dot,
 } from 'recharts';
 import { useMemo } from 'react';
 
@@ -49,11 +47,17 @@ const CustomizedDot = (props: any) => {
   const { cx, cy, payload, cycle } = props;
   const isCycleNode = cycle.includes(payload.id);
   const color = payload.type === 'process' ? 'hsl(var(--primary))' : 'hsl(var(--accent))';
+  const r = 10;
   
   return (
     <>
-      <Dot cx={cx} cy={cy} r={8} fill={color} stroke={isCycleNode ? 'hsl(var(--destructive))' : 'hsl(var(--foreground))'} strokeWidth={isCycleNode ? 3 : 1} />
-      <text x={cx} y={cy} dy={-15} fill="hsl(var(--foreground))" fontSize={14} textAnchor="middle" className="font-bold font-code">
+      <path 
+        d={`M${cx},${cy - r} L${cx + r},${cy} L${cx},${cy + r} L${cx - r},${cy} Z`}
+        fill={color}
+        stroke={isCycleNode ? 'hsl(var(--destructive))' : 'hsl(var(--foreground))'}
+        strokeWidth={isCycleNode ? 3 : 1.5}
+      />
+      <text x={cx} y={cy} dy={-r - 5} fill="hsl(var(--foreground))" fontSize={14} textAnchor="middle" className="font-bold font-code">
         {payload.id}
       </text>
     </>
@@ -68,38 +72,59 @@ export default function RagVisualization({ systemState, cycle }: Props) {
     
     const width = 400;
     const height = 300;
-    const pX = width * 0.15;
-    const rX = width * 0.85;
+    const cx = width / 2;
+    const cy = height / 2;
+    const xMargin = 60;
+    const yMargin = 40;
 
-    const processCount = systemState.processes.length;
-    const resourceCount = systemState.resources.length;
+    const processes = systemState.processes;
+    const resources = systemState.resources;
+    const processCount = processes.length;
+    const resourceCount = resources.length;
 
-    systemState.processes.forEach((p, i) => {
-        newNodes.push({
-            id: p.id,
-            type: 'process',
-            x: pX,
-            y: processCount > 1 ? (height / (processCount + 1)) * (i + 1) : height / 2,
-            size: 100,
-        });
+    // Place processes on the left half of the diamond
+    if (processCount > 0) {
+      processes.forEach((p, i) => {
+        const t = (i + 0.5) / processCount;
+        let x: number, y: number;
+
+        if (t <= 0.5) { // Bottom-to-left edge
+          const t2 = t * 2;
+          x = cx + (xMargin - cx) * t2;
+          y = (height - yMargin) + (cy - (height - yMargin)) * t2;
+        } else { // Left-to-top edge
+          const t2 = (t - 0.5) * 2;
+          x = xMargin + (cx - xMargin) * t2;
+          y = cy + (yMargin - cy) * t2;
+        }
+        newNodes.push({ id: p.id, type: 'process', x, y, size: 100 });
         Object.keys(p.requested).forEach(rId => newEdges.push({ source: p.id, target: rId, type: 'request' }));
-    });
+      });
+    }
 
-    systemState.resources.forEach((r, i) => {
-        newNodes.push({
-            id: r.id,
-            type: 'resource',
-            x: rX,
-            y: resourceCount > 1 ? (height / (resourceCount + 1)) * (i + 1) : height / 2,
-            size: 100,
-        });
+    // Place resources on the right half of the diamond
+    if (resourceCount > 0) {
+      resources.forEach((r, i) => {
+        const t = (i + 0.5) / resourceCount;
+        let x: number, y: number;
+        if (t <= 0.5) { // Bottom-to-right edge
+          const t2 = t * 2;
+          x = cx + ((width - xMargin) - cx) * t2;
+          y = (height - yMargin) + (cy - (height - yMargin)) * t2;
+        } else { // Right-to-top edge
+          const t2 = (t - 0.5) * 2;
+          x = (width - xMargin) + (cx - (width - xMargin)) * t2;
+          y = cy + (yMargin - cy) * t2;
+        }
+        newNodes.push({ id: r.id, type: 'resource', x, y, size: 100 });
         systemState.processes.forEach(p => {
             if (p.allocated[r.id]) {
                 newEdges.push({ source: r.id, target: p.id, type: 'allocation' });
             }
         });
-    });
-
+      });
+    }
+    
     return { nodes: newNodes, edges: newEdges };
   }, [systemState]);
 
