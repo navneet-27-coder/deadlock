@@ -11,7 +11,7 @@ import SystemStateView from '@/components/dashboard/system-state-view';
 import AiSuggestions from '@/components/dashboard/ai-suggestions';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { BrainCircuit, GitCommitVertical, List, Shield, AlertTriangle } from 'lucide-react';
+import { BrainCircuit, GitCommitVertical, List, Shield } from 'lucide-react';
 
 interface AiResult {
   suggestions: DeadlockPreventionOutput;
@@ -144,10 +144,6 @@ export default function Home() {
                 <Button onClick={() => updateSystemState(safeState)} variant="outline">
                    <Shield className="mr-2 h-4 w-4" />
                   Reset to Safe State
-                </Button>
-                <Button onClick={() => updateSystemState(deadlockState)} variant="destructive">
-                   <AlertTriangle className="mr-2 h-4 w-4" />
-                  Create Deadlock
                 </Button>
               </CardContent>
             </Card>

@@ -45,7 +45,7 @@ export default function SystemMatrix({ systemState, cycle }: Props) {
             >
               <TableCell 
                 className={cn(
-                  "font-bold font-code",
+                  "font-bold font-code text-foreground",
                   cycleSet.has(process.id) && "text-destructive"
                 )}
               >
