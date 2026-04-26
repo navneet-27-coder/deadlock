@@ -74,33 +74,60 @@ export default function RagVisualization({ systemState, cycle }: Props) {
     const height = 300;
     const cx = width / 2;
     const cy = height / 2;
+    const margin = 30;
 
     const allGraphNodes = [
       ...systemState.processes.map(p => ({ id: p.id, type: 'process' as const })),
       ...systemState.resources.map(r => ({ id: r.id, type: 'resource' as const })),
     ];
     const totalNodes = allGraphNodes.length;
-    const radius = Math.min(width, height) / 2 - 40; // Circle radius
 
-    allGraphNodes.forEach((node, i) => {
-      const angle = (i / totalNodes) * 2 * Math.PI - Math.PI / 2; // Start from top
-      const x = cx + radius * Math.cos(angle);
-      const y = cy + radius * Math.sin(angle);
-      newNodes.push({ ...node, x, y, size: 100 });
-    });
+    if (totalNodes > 0) {
+      // Points of the diamond layout
+      const pTop = { x: cx, y: margin };
+      const pRight = { x: width - margin, y: cy };
+      const pBottom = { x: cx, y: height - margin };
+      const pLeft = { x: margin, y: cy };
+
+      const sideLengths = [
+          Math.hypot(pRight.x - pTop.x, pRight.y - pTop.y),
+          Math.hypot(pBottom.x - pRight.x, pBottom.y - pRight.y),
+          Math.hypot(pLeft.x - pBottom.x, pLeft.y - pBottom.y),
+          Math.hypot(pTop.x - pLeft.x, pTop.y - pLeft.y),
+      ];
+      const perimeter = sideLengths.reduce((a,b) => a+b, 0);
+
+      allGraphNodes.forEach((node, i) => {
+        const distanceAlongPerimeter = (perimeter / totalNodes) * i;
+        let x, y;
+
+        if (distanceAlongPerimeter < sideLengths[0]) { // Top to Right
+          const t = distanceAlongPerimeter / sideLengths[0];
+          x = pTop.x + t * (pRight.x - pTop.x);
+          y = pTop.y + t * (pRight.y - pTop.y);
+        } else if (distanceAlongPerimeter < sideLengths[0] + sideLengths[1]) { // Right to Bottom
+          const t = (distanceAlongPerimeter - sideLengths[0]) / sideLengths[1];
+          x = pRight.x + t * (pBottom.x - pRight.x);
+          y = pRight.y + t * (pBottom.y - pRight.y);
+        } else if (distanceAlongPerimeter < sideLengths[0] + sideLengths[1] + sideLengths[2]) { // Bottom to Left
+          const t = (distanceAlongPerimeter - sideLengths[0] - sideLengths[1]) / sideLengths[2];
+          x = pBottom.x + t * (pLeft.x - pBottom.x);
+          y = pBottom.y + t * (pLeft.y - pBottom.y);
+        } else { // Left to Top
+          const t = (distanceAlongPerimeter - sideLengths[0] - sideLengths[1] - sideLengths[2]) / sideLengths[3];
+          x = pLeft.x + t * (pTop.x - pLeft.x);
+          y = pLeft.y + t * (pTop.y - pLeft.y);
+        }
+        newNodes.push({ ...node, x, y, size: 100 });
+      });
+    }
     
     systemState.processes.forEach(p => {
-        // Request edges
         Object.keys(p.requested).forEach(rId => {
-            if (p.requested[rId] > 0) {
-                newEdges.push({ source: p.id, target: rId, type: 'request' });
-            }
+            if (p.requested[rId] > 0) newEdges.push({ source: p.id, target: rId, type: 'request' });
         });
-        // Allocation edges
         Object.keys(p.allocated).forEach(rId => {
-             if (p.allocated[rId] > 0) {
-                newEdges.push({ source: rId, target: p.id, type: 'allocation' });
-            }
+             if (p.allocated[rId] > 0) newEdges.push({ source: rId, target: p.id, type: 'allocation' });
         })
     });
     
@@ -146,16 +173,17 @@ export default function RagVisualization({ systemState, cycle }: Props) {
             const { x: x1, y: y1 } = sourceNode;
             let { x: x2, y: y2 } = targetNode;
             
-            const nodeRadius = 12; // A bit larger than the diamond's 'r' (10)
+            const nodeRadius = 10;
             const dx = x2 - x1;
             const dy = y2 - y1;
-            const length = Math.sqrt(dx * dx + dy * dy);
+            const length = Math.hypot(dx, dy);
 
             if (length > 0) {
-              const unitDx = dx / length;
-              const unitDy = dy / length;
-              x2 = x2 - unitDx * nodeRadius;
-              y2 = y2 - unitDy * nodeRadius;
+              const intersectionT = 1 - (nodeRadius / (Math.abs(dx) + Math.abs(dy)));
+              if (intersectionT > 0 && intersectionT < 1) {
+                x2 = x1 + intersectionT * dx;
+                y2 = y1 + intersectionT * dy;
+              }
             }
 
             return (
